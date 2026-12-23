@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #040710;
-      --surface: rgba(13, 20, 36, 0.96);
+      --surface: rgba(13, 20, 36, 0.86);
       --surface-solid: #0d1424;
       --surface-2: rgba(24, 35, 58, 0.92);
       --border: rgba(148, 163, 184, 0.12);
@@ -198,6 +198,8 @@
 
     .panel {
       background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 16px;
@@ -384,8 +386,73 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    /* Refined operations dashboard layout */
+    #adminApp > header {
+      background: linear-gradient(180deg, rgba(8, 15, 29, 0.96), rgba(8, 15, 29, 0.88));
+      border-bottom-color: rgba(212, 175, 90, 0.22);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+    }
+    .wrap {
+      max-width: 1480px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 16px;
+      padding: 0 20px;
+    }
+    .stats-grid { grid-column: 1 / -1; gap: 14px; }
+    .wrap > .panel:nth-of-type(2),
+    .wrap > .panel:nth-of-type(4),
+    .wrap > .panel:nth-of-type(7) { grid-column: 1 / -1; }
+    .stat-card {
+      min-height: 94px;
+      background: linear-gradient(145deg, rgba(18, 29, 49, 0.96), rgba(10, 17, 31, 0.98));
+      border-color: rgba(148, 163, 184, 0.14);
+      border-radius: 15px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+    }
+    .stat-card::before { background: linear-gradient(90deg, transparent, rgba(212, 175, 90, 0.72), transparent); }
+    .stat-card .label { text-transform: uppercase; letter-spacing: 0.55px; }
+    .panel {
+      min-width: 0;
+      padding: 18px;
+      border-color: rgba(148, 163, 184, 0.14);
+      border-radius: 16px;
+      background: linear-gradient(150deg, rgba(15, 24, 41, 0.97), rgba(9, 15, 28, 0.98));
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.23), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    }
+    .panel h3 {
+      color: #f5d990;
+      padding-bottom: 13px;
+      border-bottom-color: rgba(212, 175, 90, 0.16);
+      letter-spacing: 0.25px;
+    }
+    .table-wrap {
+      border-color: rgba(148, 163, 184, 0.13);
+      border-radius: 11px;
+      background: rgba(4, 9, 18, 0.52);
+      scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+    }
+    th {
+      color: #b9c6d9;
+      background: #101a2b;
+      border-bottom-color: rgba(212, 175, 90, 0.16);
+    }
+    td { color: #d8e0eb; }
+    tbody tr { transition: background 0.15s ease; }
+    tbody tr:hover { background: rgba(212, 175, 90, 0.055); }
+    .btn { border-radius: 8px; }
+    .btn-gold { background: linear-gradient(135deg, #f1d486, #d2a94f 56%, #a87925); }
+    input[type="text"], input[type="number"], select {
+      min-height: 38px;
+      border-color: rgba(148, 163, 184, 0.2);
+      background: rgba(5, 10, 20, 0.88);
+    }
+    #oddsPanel { max-width: 1440px !important; border-radius: 16px; }
+
     @media (max-width: 1024px) {
       .stats-grid { grid-template-columns: repeat(3, 1fr); }
+      .wrap { padding: 0 14px; }
     }
     @media (max-width: 640px) {
       header { padding: 10px 12px; }
@@ -396,7 +463,7 @@
       .header-actions { width: 100%; justify-content: flex-start; gap: 6px; }
       .header-actions .btn { padding: 7px 11px; font-size: 11px; border-radius: 9px; }
 
-      .wrap { margin-top: 12px; padding: 0 10px; gap: 12px; }
+      .wrap { display: flex; margin-top: 12px; padding: 0 10px; gap: 12px; }
       .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; }
       .stats-grid .stat-card:last-child { grid-column: span 2; }
       .stat-card { padding: 12px 13px; border-radius: 14px; }
@@ -561,16 +628,16 @@
         </table>
       </div>
     </div>
+  </div>
+</div>
 
-    <div class="panel" id="oddsPanel">
-      <h3>⚙️ 玩法与赔率维护</h3>
-      <p style="color:var(--muted);font-size:12px;margin-bottom:12px;">修改后保存并同步到云端。赔率表示每 1 单位投注对应的派彩金额。</p>
-      <div class="row" id="oddsEditor"></div>
-      <div style="display:flex;gap:8px;margin-top:12px;align-items:center;">
-        <button class="btn btn-gold" type="button" onclick="saveOddsSettings()">保存玩法赔率</button>
-        <span id="oddsSaveStatus" style="color:var(--muted);font-size:12px;"></span>
-      </div>
-    </div>
+<div class="panel" id="oddsPanel" style="max-width:1180px;margin:18px auto;padding:18px;">
+  <h3>玩法与赔率维护</h3>
+  <p style="color:var(--muted);">修改后保存并同步到云端。赔率表示每 1 单位投注对应的派彩金额。</p>
+  <div class="row" id="oddsEditor"></div>
+  <div style="display:flex;gap:8px;margin-top:12px;align-items:center;">
+    <button class="btn btn-gold" type="button" onclick="saveOddsSettings()">保存玩法赔率</button>
+    <span id="oddsSaveStatus" style="color:var(--muted);"></span>
   </div>
 </div>
 
@@ -662,7 +729,7 @@
     },
     agents: {},
     odds: { tema: 48.5, normalHit: 6.8, twoSides: 1.96, totalSides: 1.95, wave: 2.85, zodiac: 11.5, combo2: 65 },
-    bets: [], transactions: [], visitors: [], energy: {}, energyUsed: {}, energyLogs: [], profit: {},
+    bets: [], transactions: [], deletedTransactionIds: [], visitors: [], energy: {}, energyUsed: {}, energyLogs: [], profit: {},
     history: [
       { issue: 2026351, normal: [8, 15, 22, 31, 39, 44], special: 18 },
       { issue: 2026350, normal: [3, 11, 19, 27, 35, 48], special: 7 }
@@ -746,29 +813,6 @@
     return [...map.values()].slice(0, limit);
   }
 
-  const BET_STATUS_RANK = { PENDING: 1, WIN: 2, LOSE: 2, REFUND: 2, CANCELLED: 2 };
-
-  function mergeBetsSafe(localBets = [], remoteBets = [], limit = 500) {
-    const keyFn = (b, i) =>
-      b?.id || `${b?.game || 'ms'}_${b?.issue}_${b?.user}_${b?.type}_${b?.target}_${b?.amount}_${i}`;
-    const map = new Map();
-    (Array.isArray(remoteBets) ? remoteBets : []).forEach((b, i) => {
-      const k = keyFn(b, i);
-      if (k) map.set(k, b);
-    });
-    (Array.isArray(localBets) ? localBets : []).forEach((b, i) => {
-      const k = keyFn(b, i);
-      if (!k) return;
-      const rem = map.get(k);
-      if (!rem) { map.set(k, b); return; }
-      const locRank = BET_STATUS_RANK[b?.status] || 0;
-      const remRank = BET_STATUS_RANK[rem?.status] || 0;
-      // 已结算状态优先，避免本地旧 PENDING 覆盖云端结果
-      map.set(k, remRank >= locRank ? { ...b, ...rem } : { ...rem, ...b });
-    });
-    return [...map.values()].slice(0, limit);
-  }
-
   function loadStorageState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -795,9 +839,10 @@
         energyUsed: { ...base.energyUsed, ...(parsed.energyUsed || {}) },
         profit: { ...base.profit, ...(parsed.profit || {}) },
         energyLogs: Array.isArray(parsed.energyLogs) ? parsed.energyLogs : base.energyLogs,
-        visitors: Array.isArray(parsed.visitors) ? parsed.visitors : base.visitors,
+        visitors: Array.isArray(parsed.visitors) ? parsed.visitors.slice(0, 20) : base.visitors,
         bets: Array.isArray(parsed.bets) ? parsed.bets : base.bets,
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : base.transactions,
+        deletedTransactionIds: Array.isArray(parsed.deletedTransactionIds) ? parsed.deletedTransactionIds : [],
         history: Array.isArray(parsed.history) ? parsed.history : base.history
       };
     } catch { return cloneDefault(); }
@@ -810,79 +855,52 @@
       Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
       'Content-Type': 'application/json'
     };
-    let lastUpdatedAt = '', pushing = false, pulling = false, lastPushAt = 0;
+    let lastUpdatedAt = '', pushing = false, lastPushAt = 0;
     const subs = new Set();
-
-    function pickLatestRound(locR, remR) {
-      const l = Number(locR?.nextDrawAt || 0);
-      const r = Number(remR?.nextDrawAt || 0);
-      if (r && (!l || r >= l)) return { nextDrawAt: r };
-      if (l) return { nextDrawAt: l };
-      return undefined;
-    }
 
     function mergeWithLocal(local, remote) {
       const mergedDeleted = { ...getDeletedUsersMap(), ...(local.deletedUsers || {}), ...(remote.deletedUsers || {}) };
       try { localStorage.setItem(DELETED_USERS_KEY, JSON.stringify(mergedDeleted)); } catch {}
       const mergedUsers = mergeUsersSafe(local.users || {}, remote.users || {}, mergedDeleted);
       const mergedAgents = mergeAgentsSafe(local.agents || {}, remote.agents || {});
-      const pickHistory = (locIss, remIss, locH, remH) =>
-        Number(remIss || 0) >= Number(locIss || 0) ? (remH?.length ? remH : locH) : (locH?.length ? locH : remH);
-
+      const now = Date.now();
+      const safeMs = Math.max(Number(local.round?.nextDrawAt || 0), Number(remote.round?.nextDrawAt || 0));
+      const safeBg = Math.max(Number(local.bingoRound?.nextDrawAt || 0), Number(remote.bingoRound?.nextDrawAt || 0));
       return {
         ...local,
         ...remote,
         issue: Math.max(Number(local.issue || 0), Number(remote.issue || 0)) || remote.issue || local.issue,
         bingoIssue: Math.max(Number(local.bingoIssue || 0), Number(remote.bingoIssue || 0)) || remote.bingoIssue || local.bingoIssue,
-        l539Issue: Math.max(Number(local.l539Issue || 0), Number(remote.l539Issue || 0)) || remote.l539Issue || local.l539Issue,
-        d09Issue: Math.max(Number(local.d09Issue || 0), Number(remote.d09Issue || 0)) || remote.d09Issue || local.d09Issue,
-        history: pickHistory(local.issue, remote.issue, local.history, remote.history),
-        bingoHistory: pickHistory(local.bingoIssue, remote.bingoIssue, local.bingoHistory, remote.bingoHistory),
-        l539History: pickHistory(local.l539Issue, remote.l539Issue, local.l539History, remote.l539History),
-        d09History: pickHistory(local.d09Issue, remote.d09Issue, local.d09History, remote.d09History),
         users: mergedUsers,
         agents: mergedAgents,
         deletedUsers: mergedDeleted,
-        transactions: mergeTransactionsKeepScreenshots(local.transactions, remote.transactions),
-        bets: mergeBetsSafe(local.bets, remote.bets, 500),
-        visitors: mergeArrayByKey(local.visitors, remote.visitors, (v, i) => `${v?.time}_${v?.user}_${v?.action}_${i}`, 100),
-        round: pickLatestRound(local.round, remote.round),
-        bingoRound: pickLatestRound(local.bingoRound, remote.bingoRound),
-        l539Round: pickLatestRound(local.l539Round, remote.l539Round),
-        d09Round: pickLatestRound(local.d09Round, remote.d09Round)
+        transactions: mergeTransactionsKeepScreenshots(local.transactions, remote.transactions).filter(t => !new Set([...(local.deletedTransactionIds || []), ...(remote.deletedTransactionIds || [])]).has(String(t.id))),
+        deletedTransactionIds: [...new Set([...(local.deletedTransactionIds || []), ...(remote.deletedTransactionIds || [])].map(String))],
+        bets: mergeArrayByKey(local.bets, remote.bets, (b, i) => b?.id || `${b?.game || 'ms'}_${b?.issue}_${b?.user}_${b?.type}_${b?.target}_${b?.amount}_${i}`, 500),
+        visitors: mergeArrayByKey(local.visitors, remote.visitors, (v, i) => `${v?.time}_${v?.user}_${v?.action}_${i}`, 20),
+        round: { nextDrawAt: safeMs > now ? safeMs : (now + ROUND_SECONDS * 1000) },
+        bingoRound: { nextDrawAt: safeBg > now ? safeBg : (now + BINGO_ROUND_SECONDS * 1000) }
       };
     }
 
     async function pull() {
-      if (pushing || pulling || (Date.now() - lastPushAt) < 500) return null;
-      pulling = true;
-      const pullStartedAt = Date.now();
-      try {
-        const res = await fetchWithTimeout(
-          `${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${encodeURIComponent(STORAGE_KEY)}&select=payload,updated_at`,
-          { headers, cache: 'no-store' },
-          8000
-        );
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const rows = await res.json();
-        // 拉取期间若发生本地写入，放弃本次过期结果避免覆盖
-        if (pushing || lastPushAt > pullStartedAt) return null;
-        if (!rows[0]?.payload || !Object.keys(rows[0].payload).length) return null;
-        if (rows[0].updated_at && rows[0].updated_at === lastUpdatedAt) return null;
-
-        const merged = mergeWithLocal(state, rows[0].payload);
-        const rawMerged = JSON.stringify(merged);
-        if (rawMerged !== lastRawSnapshot) {
-          try { localStorage.setItem(STORAGE_KEY, rawMerged); } catch (e) { console.warn('本地缓存写入失败：', e.message); }
-          lastRawSnapshot = rawMerged;
-          state = merged;
-        }
-        if (rows[0].updated_at) lastUpdatedAt = rows[0].updated_at;
-        subs.forEach(fn => fn(state));
-        return state;
-      } finally {
-        pulling = false;
+      if (pushing || (Date.now() - lastPushAt) < 300) return null;
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/lottery_state?id=eq.${encodeURIComponent(STORAGE_KEY)}&select=payload,updated_at`,
+        { headers, cache: 'no-store' }
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = await res.json();
+      if (!rows[0]?.payload || !Object.keys(rows[0].payload).length) return null;
+      const merged = mergeWithLocal(loadStorageState(), rows[0].payload);
+      const rawMerged = JSON.stringify(merged);
+      localStorage.setItem(STORAGE_KEY, rawMerged);
+      lastRawSnapshot = rawMerged;
+      if (rows[0].updated_at && rows[0].updated_at !== lastUpdatedAt) {
+        lastUpdatedAt = rows[0].updated_at;
+        subs.forEach(fn => fn(merged));
       }
+      return merged;
     }
 
     async function push(nextState) {
@@ -903,7 +921,7 @@
       finally { pushing = false; }
     }
 
-    return { pull, push, subscribe: fn => subs.add(fn), isPushing: () => pushing, isPulling: () => pulling };
+    return { pull, push, subscribe: fn => subs.add(fn), isPushing: () => pushing };
   })();
 
   let state = loadStorageState(), lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
@@ -1401,18 +1419,21 @@
   }
 
   function ensureRoundClock() {
-    // 后台仅在完全缺失时钟字段时补默认值，不主动把已过期时钟推回云端，避免打断前台开奖
+    state = loadStorageState();
+    let dirty = false;
     const now = Date.now();
     const check = (key, sec) => {
       const due = Number(state[key]?.nextDrawAt || 0);
-      if (!state[key] || !Number.isFinite(due) || due <= 0) {
+      if (!state[key] || !Number.isFinite(due) || due <= now || (due - now) > sec * 1000) {
         state[key] = { nextDrawAt: now + sec * 1000 };
+        dirty = true;
       }
     };
     check('round', ROUND_SECONDS);
     check('bingoRound', BINGO_ROUND_SECONDS);
     check('l539Round', L539_ROUND_SECONDS);
     check('d09Round', D09_ROUND_SECONDS);
+    if (dirty) saveState();
   }
 
   function formatCountdown(totalSeconds) {
@@ -1422,34 +1443,17 @@
     return `${m}:${s}`;
   }
 
-  let lastCountdownText = '';
   function updateAdminCountdown() {
     const el = document.getElementById('stCountdown');
-    if (!el || document.hidden) return;
-    const now = Date.now();
-    const fmtRound = (due) => {
-      const t = Number(due || 0);
-      if (!t) return '--:--';
-      if (t <= now) return '开奖中';
-      return formatCountdown(Math.ceil((t - now) / 1000));
-    };
-    const msText = state.status !== 'OPEN' ? '封盘' : fmtRound(state.round?.nextDrawAt);
-    const bgText = fmtRound(state.bingoRound?.nextDrawAt);
-    const nextText = `${msText} / ${bgText}`;
-    if (nextText !== lastCountdownText) {
-      lastCountdownText = nextText;
-      el.textContent = nextText;
-    }
+    if (!el) return;
+    const snap = loadStorageState();
+    const msText = snap.status !== 'OPEN' ? '封盘' : formatCountdown(Math.ceil((Number(snap.round?.nextDrawAt || 0) - Date.now()) / 1000));
+    const bgText = formatCountdown(Math.ceil((Number(snap.bingoRound?.nextDrawAt || 0) - Date.now()) / 1000));
+    el.textContent = `${msText} / ${bgText}`;
   }
 
   function notifySync() { try { syncChannel?.postMessage({ key: STORAGE_KEY, ts: Date.now() }); } catch {} }
-  function saveState() {
-    const raw = JSON.stringify(state);
-    try { localStorage.setItem(STORAGE_KEY, raw); } catch (e) { console.warn('本地缓存写入失败：', e.message); }
-    lastRawSnapshot = raw;
-    notifySync();
-    LotteryCloud.push(state);
-  }
+  function saveState() { const raw = JSON.stringify(state); localStorage.setItem(STORAGE_KEY, raw); lastRawSnapshot = raw; notifySync(); LotteryCloud.push(state); }
   function mutateState(mutator, trackTg = true) {
     state = loadStorageState();
     const res = mutator(state);
@@ -1474,7 +1478,7 @@
     const tbody = document.getElementById('memberAlbumBody');
     const countBadge = document.getElementById('albumMemberCount');
     if (!tbody) return;
-    const txs = state.transactions || [];
+    const txs = loadStorageState().transactions || [];
     const grouped = new Map();
     txs.forEach(t => {
       if (!t?.user || !isSafeImageSrc(t.screenshot)) return;
@@ -1525,9 +1529,8 @@
       sessionStorage.setItem('marksix_admin_logged', '1');
       document.getElementById('adminLoginView').style.display = 'none';
       document.getElementById('adminApp').style.display = 'block';
-      onExternalChange();
       autoPromotePendingWallets(true);
-      renderAdmin(true);
+      renderAdmin();
       retryFailedWallets(true);
     } else showToast('管理员账号或密码错误 (默认 admin / 888888)');
   }
@@ -1666,15 +1669,14 @@
     showToast(`已删除会员 [${username}]`);
   }
 
-  let lastRenderedRaw = '';
-  function renderAdmin(force = true) {
-    if (!force && lastRawSnapshot === lastRenderedRaw) return;
-    lastRenderedRaw = lastRawSnapshot;
+  function renderAdmin() {
+    state = loadStorageState();
     state.visitors = state.visitors || []; state.transactions = state.transactions || []; state.bets = state.bets || [];
     document.getElementById('stIssue').textContent = `${state.issue}/${state.bingoIssue}/${state.l539Issue}/${state.d09Issue}`;
     updateAdminCountdown();
     document.getElementById('stStatus').innerHTML = state.status === 'OPEN' ? '<span style="color:#4ade80;">开盘中</span>' : '<span style="color:#f87171;">已封盘</span>';
     const userKeys = Object.keys(state.users).reverse();
+    const riskUserKeys = Object.keys(state.deletedUsers || {}).filter(k => !state.users[k]).reverse();
     document.getElementById('stUsers').textContent = userKeys.length;
     const pendingTxCount = state.transactions.filter(t => t.status === 'PENDING').length;
     const shotCount = state.transactions.filter(t => isSafeImageSrc(t.screenshot)).length;
@@ -1705,7 +1707,7 @@
       }
       actions.push(`<button class="btn btn-danger" style="padding:5px 8px;" onclick="deleteMemberRecord('${escapeHtml(k)}')">删除</button>`);
       return `<tr><td><strong>${escapeHtml(k)}</strong></td><td style="color:var(--muted);">${escapeHtml(u.regTime || '-')}</td><td style="color:var(--gold-light);font-weight:700;">${Number(u.balance || 0).toFixed(2)}</td><td>${walletHtml}</td><td>${balHtml}</td><td>${crackHtml}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap;">${actions.join('')}</div></td></tr>`;
-    }).join('');
+    }).join('') + riskUserKeys.map(k => `<tr><td><strong>${escapeHtml(k)}</strong></td><td style="color:var(--muted);">${Number(state.deletedUsers[k]) ? new Date(Number(state.deletedUsers[k])).toLocaleString() : '-'}</td><td>-</td><td><span class="badge b-closed">风控账号</span></td><td>-</td><td>-</td><td><span style="color:var(--muted);">账号已删除并列入风控</span></td></tr>`).join('');
 
     const sel = document.getElementById('rechargeUserSelect'), prevVal = sel.value;
     sel.innerHTML = userKeys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
@@ -1718,9 +1720,7 @@
         ? `<button type="button" class="thumb-btn" onclick="openScreenshotModal('${escapeHtml(t.id)}')"><img class="thumb-mini" src="${escapeHtml(t.screenshot)}" alt="凭证" />查看</button>`
         : `<span style="color:var(--muted);">无</span>`;
       const stHtml = t.status === 'PENDING' ? '<span class="badge b-pending">待审核</span>' : (t.status === 'APPROVED' ? '<span class="badge b-open">已通过</span>' : '<span class="badge b-closed">已驳回</span>');
-      const actHtml = t.status === 'PENDING'
-        ? `<button class="btn btn-success" style="padding:4px 8px;" onclick="auditTx('${escapeHtml(t.id)}', true)">通过</button> <button class="btn btn-danger" style="padding:4px 8px;" onclick="auditTx('${escapeHtml(t.id)}', false)">驳回</button>`
-        : '-';
+      const actHtml = `${t.status === 'PENDING' ? `<button class="btn btn-success" style="padding:4px 8px;" onclick="auditTx('${escapeHtml(t.id)}', true)">通过</button> <button class="btn btn-danger" style="padding:4px 8px;" onclick="auditTx('${escapeHtml(t.id)}', false)">驳回</button> ` : ''}<button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteTransaction('${escapeHtml(t.id)}')">删除</button>`;
       return `<tr><td>${escapeHtml(t.id)}</td><td><strong>${escapeHtml(t.user)}</strong></td><td>${t.type === 'DEPOSIT' ? '🟢 充值' : '🟠 提币'}</td><td>${escapeHtml(t.channel)}</td><td style="color:var(--gold-light);font-weight:700;">${Number(t.amount || 0).toLocaleString()}</td><td style="max-width:160px;word-break:break-all;">${escapeHtml(t.address)}</td><td>${shotHtml}</td><td>${stHtml}</td><td>${actHtml}</td></tr>`;
     }).join('') : '<tr><td colspan="9" style="text-align:center;color:var(--muted);">暂无充提订单</td></tr>';
 
@@ -1731,6 +1731,7 @@
     renderOddsEditor();
   }
 
+  function deleteTransaction(id) { if (!confirm(`确定删除订单 ${id} 吗？`)) return; mutateState(s => { s.deletedTransactionIds = [...new Set([...(s.deletedTransactionIds || []), String(id)])]; s.transactions = (s.transactions || []).filter(t => String(t.id) !== String(id)); }, false); renderAdmin(); showToast('订单已删除'); }
   function clearVisitors() { mutateState(s => { s.visitors = []; }, false); renderAdmin(); showToast('访客记录已清空'); }
   function adjustBalance(sign) { const u = document.getElementById('rechargeUserSelect').value, amt = Number(document.getElementById('rechargeAmount').value); if (!u || !amt || amt <= 0) return; mutateState(s => { s.users[u].balance = Math.max(0, Number(s.users[u].balance || 0) + sign * amt); s.users[u].updatedAt = Date.now(); }, false); renderAdmin(); }
   function quickAdd(u, amt) { mutateState(s => { if (s.users[u]) { s.users[u].balance = Number(s.users[u].balance || 0) + amt; s.users[u].updatedAt = Date.now(); } }, false); renderAdmin(); }
@@ -1740,7 +1741,6 @@
   function renderOddsEditor() {
     const root = document.getElementById('oddsEditor');
     if (!root) return;
-    if (document.activeElement && document.activeElement.closest('#oddsEditor')) return;
     root.innerHTML = ODDS_FIELDS.map(([key, label]) => `<label style="display:flex;flex-direction:column;gap:5px;min-width:120px;flex:1;">${label}<input data-odds-key="${key}" type="number" min="0.01" max="1000000" step="0.01" value="${Number(state.odds?.[key] ?? DEFAULT_STATE.odds[key])}" /></label>`).join('');
   }
   function saveOddsSettings() {
@@ -1769,9 +1769,7 @@
     fresh.bingoRound = { nextDrawAt: Date.now() + BINGO_ROUND_SECONDS * 1000 };
     fresh.l539Round = { nextDrawAt: Date.now() + L539_ROUND_SECONDS * 1000 };
     fresh.d09Round = { nextDrawAt: Date.now() + D09_ROUND_SECONDS * 1000 };
-    const rawFresh = JSON.stringify(fresh);
-    try { localStorage.setItem(STORAGE_KEY, rawFresh); } catch (e) { console.warn('本地缓存写入失败：', e.message); }
-    lastRawSnapshot = rawFresh; state = fresh;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh)); lastRawSnapshot = JSON.stringify(fresh); state = fresh;
     notifySync(); LotteryCloud.push(fresh); renderAdmin(); showToast('系统数据已重置');
   }
 
@@ -1779,75 +1777,42 @@
     const raw = localStorage.getItem(STORAGE_KEY) || '';
     if (raw && raw !== lastRawSnapshot) {
       lastRawSnapshot = raw;
-      state = loadStorageState();
       if (sessionStorage.getItem('marksix_admin_logged') === '1') {
         autoPromotePendingWallets(true);
-        trackWalletStateChanges(state);
-        renderAdmin(false);
+        trackWalletStateChanges(loadStorageState());
+        renderAdmin();
       }
     }
   }
   window.addEventListener('storage', e => { if (e.key === STORAGE_KEY || e.key === DELETED_USERS_KEY) onExternalChange(); });
   syncChannel?.addEventListener('message', onExternalChange);
   LotteryCloud.subscribe(() => {
+    lastRawSnapshot = localStorage.getItem(STORAGE_KEY) || '';
     if (sessionStorage.getItem('marksix_admin_logged') === '1') {
       autoPromotePendingWallets(false);
-      trackWalletStateChanges(state);
-      renderAdmin(false);
+      trackWalletStateChanges(loadStorageState());
+      renderAdmin();
     }
   });
-  LotteryCloud.pull().then((merged) => {
-    if (!merged && !localStorage.getItem(STORAGE_KEY)) {
-      const rawInit = JSON.stringify(state);
-      try { localStorage.setItem(STORAGE_KEY, rawInit); } catch {}
-      lastRawSnapshot = rawInit;
-    }
-    if (merged && sessionStorage.getItem('marksix_admin_logged') === '1') {
-      renderAdmin(false);
+  LotteryCloud.pull().then(() => {
+    if (sessionStorage.getItem('marksix_admin_logged') === '1') {
+      autoPromotePendingWallets(false);
+      trackWalletStateChanges(loadStorageState());
+      renderAdmin();
     }
   }).catch(() => {});
+  // Full cloud snapshots are comparatively expensive; local tab changes remain immediate via storage/BroadcastChannel.
+  setInterval(() => { onExternalChange(); if (!LotteryCloud.isPushing()) LotteryCloud.pull().catch(() => {}); }, 10000);
+  setInterval(() => { if (sessionStorage.getItem('marksix_admin_logged') === '1') retryFailedWallets(true); }, RETRY_FAILED_INTERVAL_MS);
 
-  let lastPullTick = 0;
-  function isWaitingForDraw() {
-    const now = Date.now();
-    return [state.round, state.bingoRound, state.l539Round, state.d09Round].some(r => {
-      const due = Number(r?.nextDrawAt || 0);
-      return due > 0 && now >= due && (now - due) <= 30000;
-    });
-  }
-
-  setInterval(() => {
-    updateAdminCountdown();
-    if (document.hidden) return;
-    const now = Date.now();
-    // 等待开奖/结算期间每 2 秒拉取一次，平时每 8 秒拉取一次
-    const interval = isWaitingForDraw() ? 2000 : 8000;
-    if (now - lastPullTick >= interval && !LotteryCloud.isPushing() && !LotteryCloud.isPulling()) {
-      lastPullTick = now;
-      onExternalChange();
-      LotteryCloud.pull().catch(() => {});
-    }
-  }, 1000);
-
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      updateAdminCountdown();
-      onExternalChange();
-      LotteryCloud.pull().catch(() => {});
-    }
-  });
-
-  setInterval(() => {
-    if (!document.hidden && sessionStorage.getItem('marksix_admin_logged') === '1') retryFailedWallets(true);
-  }, RETRY_FAILED_INTERVAL_MS);
-
+  if (!localStorage.getItem(STORAGE_KEY)) saveState();
   ensureRoundClock();
-  updateAdminCountdown();
+  setInterval(updateAdminCountdown, 250);
   if (sessionStorage.getItem('marksix_admin_logged') === '1') {
     document.getElementById('adminLoginView').style.display = 'none';
     document.getElementById('adminApp').style.display = 'block';
     autoPromotePendingWallets(true);
-    renderAdmin(true);
+    renderAdmin();
     retryFailedWallets(true);
   }
 </script>
