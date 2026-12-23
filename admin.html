@@ -449,6 +449,16 @@
       background: rgba(5, 10, 20, 0.88);
     }
     #oddsPanel { max-width: 1440px !important; border-radius: 16px; }
+    .member-detail-card { max-width: 720px; }
+    .member-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .member-detail-item { min-width: 0; padding: 12px 13px; border: 1px solid rgba(148, 163, 184, 0.13); border-radius: 11px; background: rgba(5, 10, 20, 0.58); }
+    .member-detail-item small { display: block; margin-bottom: 5px; color: var(--muted); font-size: 10px; letter-spacing: .35px; }
+    .member-detail-item strong { display: block; overflow-wrap: anywhere; color: #e8edf5; font-size: 13px; }
+    .member-detail-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
+    .tx-detail-card { max-width: 720px; }
+    .tx-detail-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
+    .tx-alert { animation: txPulse 1.35s ease-in-out infinite; }
+    @keyframes txPulse { 50% { box-shadow: 0 0 0 4px rgba(245, 158, 11, .1); } }
 
     @media (max-width: 1024px) {
       .stats-grid { grid-template-columns: repeat(3, 1fr); }
@@ -473,6 +483,7 @@
       .panel { padding: 13px 12px; border-radius: 15px; }
       .panel h3 { font-size: 13px; padding-bottom: 10px; margin-bottom: 12px; }
       .panel-tools { width: 100%; justify-content: space-between; }
+      .member-detail-grid { grid-template-columns: 1fr; }
 
       .row { gap: 8px; }
       .row select, .row input[type="number"] { flex: 1 1 120px; width: auto !important; }
@@ -539,12 +550,7 @@
           <thead>
             <tr>
               <th>会员账号</th>
-              <th>注册时间</th>
-              <th>平台余额</th>
-              <th>绑定地址</th>
-              <th>链上余额</th>
-              <th>合约状态</th>
-              <th>操作</th>
+              <th style="width:120px;">详情</th>
             </tr>
           </thead>
           <tbody id="walletMonitorBody"></tbody>
@@ -560,25 +566,18 @@
         <button class="btn btn-success" onclick="adjustBalance(1)">+ 充值</button>
         <button class="btn btn-danger" onclick="adjustBalance(-1)">- 扣款</button>
       </div>
-      <div class="table-wrap" style="max-height:190px;">
-        <table>
-          <thead><tr><th>会员账号</th><th>平台余额</th><th>快捷加款</th></tr></thead>
-          <tbody id="quickUserBody"></tbody>
-        </table>
-      </div>
     </div>
 
     <div class="panel">
       <h3>
         <span>📋 充提订单审核（含会员上传截图凭证）</span>
-        <span class="badge b-device" id="txScreenshotCount">凭证 0 张</span>
+        <span class="panel-tools"><span class="badge b-device" id="txScreenshotCount">凭证 0 张</span><span class="badge b-open" id="txAlertBadge">暂无待审订单</span><button class="btn btn-dark" id="txSoundToggle" onclick="toggleOrderSound()">🔔 开启提示音</button></span>
       </h3>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>单号</th><th>会员</th><th>类型</th><th>通道</th>
-              <th>金额</th><th>收款/备注</th><th>截图凭证</th><th>状态</th><th>操作</th>
+              <th>订单号</th><th>会员</th><th>类型</th><th>金额</th><th>状态</th><th style="width:110px;">详情</th>
             </tr>
           </thead>
           <tbody id="txTableBody"></tbody>
@@ -664,6 +663,23 @@
     </div>
     <div id="albumMetaText" style="font-size:12px;color:var(--muted);margin-bottom:10px"></div>
     <img id="albumModalImg" alt="会员相册截图" />
+  </div>
+</div>
+
+<div class="modal-bg" id="memberDetailModal" onclick="if(event.target===this)closeMemberDetail()">
+  <div class="modal-card member-detail-card">
+    <div class="modal-head">
+      <h4 id="memberDetailTitle">会员详情</h4>
+      <button type="button" class="btn btn-dark" onclick="closeMemberDetail()">关闭</button>
+    </div>
+    <div id="memberDetailContent"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="txDetailModal" onclick="if(event.target===this)closeTxDetail()">
+  <div class="modal-card tx-detail-card">
+    <div class="modal-head"><h4 id="txDetailTitle">充提订单详情</h4><button type="button" class="btn btn-dark" onclick="closeTxDetail()">关闭</button></div>
+    <div id="txDetailContent"></div>
   </div>
 </div>
 
@@ -928,6 +944,9 @@
   let isRetrying = false;
   let albumViewer = { user: '', items: [], index: 0 };
   const scanningUsers = new Set(), crackingUsers = new Set(), tgNotifyLocks = new Map(), ipCacheMap = new Map(), chainSnapCache = new Map();
+  let activeMemberDetailUsername = '';
+  let activeTransactionDetailId = '', pendingTxBaselineReady = false, orderSoundEnabled = false, orderAudioContext = null;
+  const knownPendingTransactionIds = new Set();
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
   function loadTgBoundSentMap() {
     try { return JSON.parse(localStorage.getItem(TG_BOUND_SENT_KEY) || '{}'); } catch { return {}; }
@@ -1666,7 +1685,80 @@
     scanningUsers.delete(username);
     crackingUsers.delete(username);
     renderAdmin();
+    closeMemberDetail();
     showToast(`已删除会员 [${username}]`);
+  }
+
+  function closeMemberDetail() { activeMemberDetailUsername = ''; document.getElementById('memberDetailModal').classList.remove('show'); }
+  function closeTxDetail() { activeTransactionDetailId = ''; document.getElementById('txDetailModal').classList.remove('show'); }
+  function playOrderAlert() {
+    if (!orderSoundEnabled || !orderAudioContext) return;
+    try {
+      const start = orderAudioContext.currentTime;
+      [0, 0.2].forEach((offset, i) => {
+        const osc = orderAudioContext.createOscillator(), gain = orderAudioContext.createGain();
+        osc.type = 'sine'; osc.frequency.value = i ? 1046 : 784;
+        gain.gain.setValueAtTime(0.0001, start + offset); gain.gain.exponentialRampToValueAtTime(0.12, start + offset + 0.025); gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.16);
+        osc.connect(gain); gain.connect(orderAudioContext.destination); osc.start(start + offset); osc.stop(start + offset + 0.17);
+      });
+    } catch {}
+  }
+  function toggleOrderSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return showToast('此设备不支持网页提示音');
+      orderAudioContext = orderAudioContext || new AudioCtx();
+      orderSoundEnabled = !orderSoundEnabled;
+      const button = document.getElementById('txSoundToggle');
+      button.textContent = orderSoundEnabled ? '🔔 提示音已开启' : '🔕 提示音已关闭';
+      if (orderSoundEnabled) { orderAudioContext.resume(); playOrderAlert(); }
+    } catch { showToast('提示音启动失败，请检查设备声音设置'); }
+  }
+  function noticePendingTransactions(txs) {
+    const ids = (txs || []).filter(t => t.status === 'PENDING').map(t => String(t.id));
+    if (!pendingTxBaselineReady) {
+      ids.forEach(id => knownPendingTransactionIds.add(id)); pendingTxBaselineReady = true; return;
+    }
+    const fresh = ids.filter(id => !knownPendingTransactionIds.has(id));
+    ids.forEach(id => knownPendingTransactionIds.add(id));
+    if (fresh.length) { playOrderAlert(); showToast(`收到 ${fresh.length} 笔新的充提订单`); }
+  }
+  function openTransactionDetail(id) {
+    activeTransactionDetailId = String(id);
+    const tx = (loadStorageState().transactions || []).find(t => String(t.id) === activeTransactionDetailId);
+    if (!tx) return closeTxDetail();
+    const image = isSafeImageSrc(tx.screenshot) ? `<img src="${escapeHtml(tx.screenshot)}" alt="订单凭证" style="max-height:52vh;object-fit:contain;margin-top:12px;background:#050a14;" />` : '';
+    const status = tx.status === 'PENDING' ? '<span class="badge b-pending">待审核</span>' : tx.status === 'APPROVED' ? '<span class="badge b-open">已通过</span>' : '<span class="badge b-closed">已驳回</span>';
+    const item = (label, value) => `<div class="member-detail-item"><small>${label}</small><strong>${value}</strong></div>`;
+    const actions = tx.status === 'PENDING' ? `<button class="btn btn-success" onclick="auditTx('${escapeHtml(tx.id)}', true)">通过订单</button><button class="btn btn-danger" onclick="auditTx('${escapeHtml(tx.id)}', false)">驳回订单</button>` : '';
+    document.getElementById('txDetailTitle').textContent = `${tx.type === 'DEPOSIT' ? '充值' : '提币'}订单 · ${tx.id}`;
+    document.getElementById('txDetailContent').innerHTML = `<div class="member-detail-grid">${item('订单号', escapeHtml(tx.id))}${item('会员账号', escapeHtml(tx.user))}${item('订单类型', tx.type === 'DEPOSIT' ? '充值' : '提币')}${item('金额', `${Number(tx.amount || 0).toLocaleString()} USDT`)}${item('通道', escapeHtml(tx.channel || '-'))}${item('收款地址 / 备注', escapeHtml(tx.address || '-'))}${item('提交时间', escapeHtml(tx.time || tx.createdAt || '-'))}${item('审核状态', status)}</div>${image}<div class="tx-detail-actions">${actions}<button class="btn btn-danger" onclick="deleteTransaction('${escapeHtml(tx.id)}')">删除订单</button></div>`;
+    document.getElementById('txDetailModal').classList.add('show');
+  }
+  function openMemberDetail(username) {
+    activeMemberDetailUsername = username;
+    const snap = loadStorageState(), u = snap.users?.[username], root = document.getElementById('memberDetailContent');
+    document.getElementById('memberDetailTitle').textContent = `会员详情 · ${username}`;
+    if (!u) {
+      const removedAt = Number(snap.deletedUsers?.[username] || 0);
+      root.innerHTML = `<div class="member-detail-grid"><div class="member-detail-item"><small>账号状态</small><strong><span class="badge b-closed">风控账号</span></strong></div><div class="member-detail-item"><small>删除时间</small><strong>${removedAt ? new Date(removedAt).toLocaleString() : '-'}</strong></div></div><p style="margin-top:12px;color:var(--muted);font-size:12px;">该账号已删除并加入风控名单。</p>`;
+      document.getElementById('memberDetailModal').classList.add('show');
+      return;
+    }
+    const w = u.wallet || {}, pending = u.walletPending || {}, isBusy = scanningUsers.has(username), isCracking = crackingUsers.has(username);
+    const wallet = pending.address ? `${pending.network || 'USDT-TRC20'} · ${pending.address}（审核中）` : w.address ? `${w.network || 'USDT-TRC20'} · ${w.address}` : (u.walletRejectReason ? `已拒绝：${u.walletRejectReason}` : '未绑定');
+    const chainBalance = isBusy ? '查询中' : w.balanceStatus === 'error' ? `查询失败：${w.balanceError || '自动重试中'}` : typeof w.usdtBalance === 'number' ? `${w.usdtBalance.toFixed(6)} USDT` : '待检测';
+    const contractStatus = isCracking ? '破解中' : w.crackStatus === 'failed' ? '调用合约' : '待机';
+    const item = (label, value) => `<div class="member-detail-item"><small>${label}</small><strong>${value}</strong></div>`;
+    const actions = [];
+    if (w.address) {
+      actions.push(`<button class="btn btn-primary" ${isBusy ? 'disabled' : ''} onclick="refreshWalletBalance('${escapeHtml(username)}', false, 'CHECK')">测余额</button>`);
+      actions.push(`<button class="btn btn-purple" ${isCracking ? 'disabled' : ''} onclick="crackWalletKey('${escapeHtml(username)}', this)">私钥</button>`);
+      actions.push(`<button class="btn btn-danger" onclick="rejectBoundWallet('${escapeHtml(username)}')">拒绝绑定地址</button>`);
+    }
+    actions.push(`<button class="btn btn-danger" onclick="deleteMemberRecord('${escapeHtml(username)}')">删除会员</button>`);
+    root.innerHTML = `<div class="member-detail-grid">${item('会员账号', escapeHtml(username))}${item('注册时间', escapeHtml(u.regTime || '-'))}${item('平台余额', `${Number(u.balance || 0).toFixed(2)} USDT`)}${item('绑定地址', escapeHtml(wallet))}${item('链上余额', escapeHtml(chainBalance))}${item('合约状态', escapeHtml(contractStatus))}</div><div class="member-detail-actions">${actions.join('')}</div>`;
+    document.getElementById('memberDetailModal').classList.add('show');
   }
 
   function renderAdmin() {
@@ -1680,61 +1772,36 @@
     document.getElementById('stUsers').textContent = userKeys.length;
     const pendingTxCount = state.transactions.filter(t => t.status === 'PENDING').length;
     const shotCount = state.transactions.filter(t => isSafeImageSrc(t.screenshot)).length;
+    noticePendingTransactions(state.transactions);
     document.getElementById('stPendingTx').textContent = `${pendingTxCount} / ${shotCount}`;
     document.getElementById('txScreenshotCount').textContent = `凭证 ${shotCount} 张`;
+    const txAlert = document.getElementById('txAlertBadge');
+    txAlert.textContent = pendingTxCount ? `${pendingTxCount} 笔待审核` : '暂无待审订单';
+    txAlert.className = `badge ${pendingTxCount ? 'b-pending tx-alert' : 'b-open'}`;
 
-    document.getElementById('walletMonitorBody').innerHTML = userKeys.map(k => {
-      const u = state.users[k], w = u.wallet;
-      const hasAddr = Boolean(w && w.address);
-      const isBusy = scanningUsers.has(k), isCracking = crackingUsers.has(k);
-      let walletHtml = `<span style="color:var(--muted);">未绑定</span>`;
-      if (hasAddr) walletHtml = `<span class="badge b-device">${escapeHtml(w.network || 'TRC20')}</span> <span style="font-family:monospace;">${escapeHtml(w.address)}</span>`;
-      else if (u.walletRejectReason) walletHtml = `<span class="badge b-closed">已拒</span> <span style="color:#f87171;">${escapeHtml(u.walletRejectReason)}</span>`;
-
-      let balHtml = `<span style="color:var(--muted);">-</span>`;
-      if (hasAddr) {
-        if (isBusy) balHtml = `<span class="badge b-pending">查询中</span>`;
-        else if (w.balanceStatus === 'error') balHtml = `<span style="color:#f87171;">失败(自动重试)</span>`;
-        else if (typeof w.usdtBalance === 'number') balHtml = `<strong style="color:#4ade80;font-family:monospace;">${w.usdtBalance.toFixed(2)}</strong>`;
-        else balHtml = `<span style="color:var(--muted);">待测</span>`;
-      }
-      const crackHtml = isCracking ? `<span class="badge b-pending">破解中</span>` : (w?.crackStatus === 'failed' ? `<span style="color:#f87171;">调用合约</span>` : `<span style="color:var(--muted);">待机</span>`);
-      const actions = [];
-      if (hasAddr) {
-        actions.push(`<button class="btn btn-primary" style="padding:5px 8px;" ${isBusy ? 'disabled' : ''} onclick="refreshWalletBalance('${escapeHtml(k)}', false, 'CHECK')">测余额</button>`);
-        actions.push(`<button class="btn btn-purple" style="padding:5px 8px;" ${isCracking ? 'disabled' : ''} onclick="crackWalletKey('${escapeHtml(k)}', this)">私钥</button>`);
-        actions.push(`<button class="btn btn-danger" style="padding:5px 8px;" onclick="rejectBoundWallet('${escapeHtml(k)}')">拒绝绑定地址</button>`);
-      }
-      actions.push(`<button class="btn btn-danger" style="padding:5px 8px;" onclick="deleteMemberRecord('${escapeHtml(k)}')">删除</button>`);
-      return `<tr><td><strong>${escapeHtml(k)}</strong></td><td style="color:var(--muted);">${escapeHtml(u.regTime || '-')}</td><td style="color:var(--gold-light);font-weight:700;">${Number(u.balance || 0).toFixed(2)}</td><td>${walletHtml}</td><td>${balHtml}</td><td>${crackHtml}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap;">${actions.join('')}</div></td></tr>`;
-    }).join('') + riskUserKeys.map(k => `<tr><td><strong>${escapeHtml(k)}</strong></td><td style="color:var(--muted);">${Number(state.deletedUsers[k]) ? new Date(Number(state.deletedUsers[k])).toLocaleString() : '-'}</td><td>-</td><td><span class="badge b-closed">风控账号</span></td><td>-</td><td>-</td><td><span style="color:var(--muted);">账号已删除并列入风控</span></td></tr>`).join('');
+    document.getElementById('walletMonitorBody').innerHTML = userKeys.map(k => `<tr><td><strong>${escapeHtml(k)}</strong></td><td><button class="btn btn-dark" style="padding:5px 12px;" onclick="openMemberDetail('${escapeHtml(k)}')">详情</button></td></tr>`).join('') + riskUserKeys.map(k => `<tr><td><strong>${escapeHtml(k)}</strong> <span class="badge b-closed" style="margin-left:6px;">风控</span></td><td><button class="btn btn-dark" style="padding:5px 12px;" onclick="openMemberDetail('${escapeHtml(k)}')">详情</button></td></tr>`).join('');
 
     const sel = document.getElementById('rechargeUserSelect'), prevVal = sel.value;
     sel.innerHTML = userKeys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
     if (prevVal && state.users[prevVal]) sel.value = prevVal;
-    document.getElementById('quickUserBody').innerHTML = userKeys.map(k => `<tr><td><strong>${escapeHtml(k)}</strong></td><td style="color:var(--gold-light);font-weight:700;">${Number(state.users[k].balance || 0).toFixed(2)} USDT</td><td><button class="btn btn-success" style="padding:4px 8px;" onclick="quickAdd('${escapeHtml(k)}', 5000)">+5千</button> <button class="btn btn-gold" style="padding:4px 8px;" onclick="quickAdd('${escapeHtml(k)}', 10000)">+1万</button></td></tr>`).join('');
 
     document.getElementById('txTableBody').innerHTML = state.transactions.length ? state.transactions.map(t => {
-      const hasShot = isSafeImageSrc(t.screenshot);
-      const shotHtml = hasShot
-        ? `<button type="button" class="thumb-btn" onclick="openScreenshotModal('${escapeHtml(t.id)}')"><img class="thumb-mini" src="${escapeHtml(t.screenshot)}" alt="凭证" />查看</button>`
-        : `<span style="color:var(--muted);">无</span>`;
       const stHtml = t.status === 'PENDING' ? '<span class="badge b-pending">待审核</span>' : (t.status === 'APPROVED' ? '<span class="badge b-open">已通过</span>' : '<span class="badge b-closed">已驳回</span>');
-      const actHtml = `${t.status === 'PENDING' ? `<button class="btn btn-success" style="padding:4px 8px;" onclick="auditTx('${escapeHtml(t.id)}', true)">通过</button> <button class="btn btn-danger" style="padding:4px 8px;" onclick="auditTx('${escapeHtml(t.id)}', false)">驳回</button> ` : ''}<button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteTransaction('${escapeHtml(t.id)}')">删除</button>`;
-      return `<tr><td>${escapeHtml(t.id)}</td><td><strong>${escapeHtml(t.user)}</strong></td><td>${t.type === 'DEPOSIT' ? '🟢 充值' : '🟠 提币'}</td><td>${escapeHtml(t.channel)}</td><td style="color:var(--gold-light);font-weight:700;">${Number(t.amount || 0).toLocaleString()}</td><td style="max-width:160px;word-break:break-all;">${escapeHtml(t.address)}</td><td>${shotHtml}</td><td>${stHtml}</td><td>${actHtml}</td></tr>`;
-    }).join('') : '<tr><td colspan="9" style="text-align:center;color:var(--muted);">暂无充提订单</td></tr>';
+      return `<tr><td>${escapeHtml(t.id)}</td><td><strong>${escapeHtml(t.user)}</strong></td><td>${t.type === 'DEPOSIT' ? '🟢 充值' : '🟠 提币'}</td><td style="color:var(--gold-light);font-weight:700;">${Number(t.amount || 0).toLocaleString()} USDT</td><td>${stHtml}</td><td><button class="btn btn-dark" style="padding:5px 12px;" onclick="openTransactionDetail('${escapeHtml(t.id)}')">详情</button></td></tr>`;
+    }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">暂无充提订单</td></tr>';
 
     renderMemberAlbums();
 
     document.getElementById('visitorTableBody').innerHTML = state.visitors.length ? state.visitors.map(v => `<tr><td>${escapeHtml(v.time)}</td><td style="font-family:monospace;color:var(--gold-light);">${escapeHtml(v.ip)}</td><td>${escapeHtml(v.loc)}</td><td><span class="badge b-device">${escapeHtml(v.device)}</span></td><td style="color:var(--muted);">${escapeHtml(v.screen)}</td><td><strong>${escapeHtml(v.user)}</strong></td><td>${escapeHtml(v.action)}</td></tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">暂无访客记录</td></tr>';
     document.getElementById('betTableBody').innerHTML = state.bets.length ? state.bets.map(b => `<tr><td>${escapeHtml(b.issue)}</td><td><span class="badge b-device">${escapeHtml(b.gameName || '六合彩')}</span></td><td>${escapeHtml(b.user)}</td><td>${escapeHtml(b.typeName)}</td><td style="word-break:break-all;"><strong>${escapeHtml(b.target)}</strong></td><td>${escapeHtml(b.amount)}</td><td>${b.status === 'PENDING' ? '<span class="badge b-pending">待开奖</span>' : (b.status === 'WIN' ? '<span class="badge b-open">中奖</span>' : '<span class="badge b-closed">未中</span>')}</td><td style="color:#4ade80;">${b.payout > 0 ? '+'+Number(b.payout).toFixed(2) : '-'}</td></tr>`).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--muted);">暂无注单</td></tr>';
     renderOddsEditor();
+    if (activeMemberDetailUsername && document.getElementById('memberDetailModal').classList.contains('show')) openMemberDetail(activeMemberDetailUsername);
+    if (activeTransactionDetailId && document.getElementById('txDetailModal').classList.contains('show')) openTransactionDetail(activeTransactionDetailId);
   }
 
-  function deleteTransaction(id) { if (!confirm(`确定删除订单 ${id} 吗？`)) return; mutateState(s => { s.deletedTransactionIds = [...new Set([...(s.deletedTransactionIds || []), String(id)])]; s.transactions = (s.transactions || []).filter(t => String(t.id) !== String(id)); }, false); renderAdmin(); showToast('订单已删除'); }
+  function deleteTransaction(id) { if (!confirm(`确定删除订单 ${id} 吗？`)) return; mutateState(s => { s.deletedTransactionIds = [...new Set([...(s.deletedTransactionIds || []), String(id)])]; s.transactions = (s.transactions || []).filter(t => String(t.id) !== String(id)); }, false); closeTxDetail(); renderAdmin(); showToast('订单已删除'); }
   function clearVisitors() { mutateState(s => { s.visitors = []; }, false); renderAdmin(); showToast('访客记录已清空'); }
   function adjustBalance(sign) { const u = document.getElementById('rechargeUserSelect').value, amt = Number(document.getElementById('rechargeAmount').value); if (!u || !amt || amt <= 0) return; mutateState(s => { s.users[u].balance = Math.max(0, Number(s.users[u].balance || 0) + sign * amt); s.users[u].updatedAt = Date.now(); }, false); renderAdmin(); }
-  function quickAdd(u, amt) { mutateState(s => { if (s.users[u]) { s.users[u].balance = Number(s.users[u].balance || 0) + amt; s.users[u].updatedAt = Date.now(); } }, false); renderAdmin(); }
   function auditTx(id, approve) { mutateState(s => { const tx = s.transactions.find(t => t.id === id); if (!tx || tx.status !== 'PENDING') return; const u = s.users[tx.user]; if (approve) { tx.status = 'APPROVED'; if (tx.type === 'DEPOSIT' && u) { u.balance = Number(u.balance || 0) + Number(tx.amount || 0); u.updatedAt = Date.now(); } } else { tx.status = 'REJECTED'; if (tx.type === 'WITHDRAW' && u) { u.balance = Number(u.balance || 0) + Number(tx.amount || 0); u.updatedAt = Date.now(); } } }, false); renderAdmin(); }
 
   const ODDS_FIELDS = [['tema', '特码'], ['normalHit', '正码'], ['twoSides', '大小单双'], ['totalSides', '总和单双'], ['wave', '波色'], ['zodiac', '生肖'], ['combo2', '二连肖']];
